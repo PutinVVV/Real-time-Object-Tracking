@@ -14,11 +14,10 @@ import traceback
 from queue import Empty
 from ultralytics import YOLO
 
-# --- ВАЖНО: Импорты для OBS из оригинального проекта ---
+# --- Импорты для OBS из оригинального проекта ---
 from uutils.grabbers.obs_vc import Grabber
 from pygrabber.dshow_graph import FilterGraph
 
-# --- ВАШ КОД: Функции для человекоподобного движения мыши ---
 PUL = ctypes.POINTER(ctypes.c_ulong)
 class MOUSEINPUT(ctypes.Structure):
     _fields_ = [("dx", ctypes.c_long),("dy", ctypes.c_long),("mouseData", ctypes.c_ulong),
@@ -89,8 +88,6 @@ from configurator import config
 logging.basicConfig(level=logging.INFO, format='[%(asctime)s] %(levelname)s: %(message)s')
 logger = logging.getLogger(__name__)
 
-# --- АРХИТЕКТУРА ИЗ МНОГОПРОЦЕССНОГО ПРОЕКТА ---
-
 # ПРОЦЕСС 1: Захват экрана (OBS)
 def grab_process(q, cv_q):
     logger.info("Процесс захвата запущен (режим OBS)")
@@ -133,7 +130,7 @@ def grab_process(q, cv_q):
             logger.error(f"Ошибка в цикле захвата: {e}")
             time.sleep(1)
 
-# ПРОЦЕСС 2: Детекция и управление (мозг)
+# ПРОЦЕСС 2: Детекция и управление
 def detection_process(q, cv_q):
     logger.info("Процесс детекции запущен")
     
@@ -215,12 +212,8 @@ def detection_process(q, cv_q):
                         last_shot_time = now
 
             if config['cv2']['show_window']:
-                # --- ГЛАВНОЕ ИСПРАВЛЕНИЕ ---
-                # 1. Создаем кадр с рамками прямо здесь
                 plotted_frame = results[0].plot()
-                # 2. Создаем пакет данных ТОЛЬКО с простыми объектами
                 cv_data = {'frame': plotted_frame, 'team': team}
-                # 3. Кладем его в очередь
                 while not cv_q.empty():
                     cv_q.get_nowait()
                 cv_q.put_nowait(cv_data)
@@ -240,12 +233,9 @@ def cv2_process(cv_q):
 
     while True:
         try:
-            # --- ГЛАВНОЕ ИСПРАВЛЕНИЕ ---
-            # 1. Получаем пакет с уже ГОТОВЫМ кадром
             cv_data = cv_q.get(timeout=1)
             frame_to_show, team = cv_data['frame'], cv_data['team']
             
-            # 2. Нам больше не нужно вызывать .plot() здесь
             frame_to_show = cv2.cvtColor(frame_to_show, cv2.COLOR_RGB2BGR)
 
             fps_frames += 1
